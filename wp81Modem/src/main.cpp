@@ -113,20 +113,23 @@ static bool ShowMode(QmiClient& dms)
 }
 
 // Prints a text given by the modem
-static void ShowText(QmiClient& dms, WORD message, const char* name, const char* label)
+static void ShowText(QmiClient& dms, WORD message, const char* name, const char* label, BYTE type = 0x01, bool hide = false)
 {
     if (!Get(dms, message, name))
         return;
     DWORD size = 0;
-    const BYTE* text = dms.Find(0x01, 1, &size);
+    const BYTE* text = dms.Find(type, 1, &size);
     if (!text)
         return;
     printf("%-13s: ", label);
-    PrintText(text, size);
+    if (hide)
+        printf("hidden");
+    else
+        PrintText(text, size);
     printf("\n");
 }
 
-static void ShowDevice(QmiClient& dms)
+static void ShowDevice(QmiClient& dms, const Options& options)
 {
     // Bits of the band capability
     static const struct { BYTE bit; const char* name; } BANDS[] = {
@@ -138,6 +141,8 @@ static void ShowDevice(QmiClient& dms)
     ShowText(dms, 0x0022, "GET_DEVICE_MODEL_ID", "Model");
     ShowText(dms, 0x0023, "GET_DEVICE_REV_ID", "Firmware");
     ShowText(dms, 0x002C, "GET_DEVICE_HARDWARE_REV", "Hardware");
+    // 0x10 = ESN, 0x11 = IMEI, 0x12 = MEID
+    ShowText(dms, 0x0025, "GET_DEVICE_SERIAL_NUMBERS", "IMEI", 0x11, options.hide);
     if (Get(dms, 0x0020, "GET_DEVICE_CAP")) {
         const BYTE* capability = dms.Find(0x01, 8);
         if (capability)
@@ -389,11 +394,11 @@ static int Usage()
     fprintf(stderr,
         "Usage: wp81Modem [options]\n"
         "  -m           only show the operating mode of the modem\n"
-        "  -d           also show the model, the firmware and the bands of the modem\n"
+        "  -d           also show the model, the firmware, the IMEI and the bands of the modem\n"
         "  -t           also show the temperatures measured by the modem\n"
         "  -c           also show the cells received\n"
         "  -s           also search the operators received: about 1 minute\n"
-        "  -p           private: hide the values that can reveal where the phone is\n"
+        "  -p           private: hide the IMEI, and the values that can reveal where the phone is\n"
         "  -n <count>   number of readings, 0 = no limit (default 1)\n"
         "  -i <s>       pause between two readings, 0 to 86400 (default 5)\n"
         "  -v           show the messages exchanged with the modem. Not with -p\n"
@@ -449,7 +454,7 @@ int main(int argc, char** argv)
     if (options.temperatures && !Connect(ts, SERVICE_TS, "TS", options.verbose))
         return EXIT_MODEM;
     if (options.device)
-        ShowDevice(dms);
+        ShowDevice(dms, options);
 
     int exitCode = EXIT_OK;
     for (DWORD n = 0; count == 0 || n < count; n++) {

@@ -1,6 +1,6 @@
 # wp81Modem
 
-A command-line tool for Windows Phone 8.1 (ARM32) that prints the state of the modem and of the mobile network: operating mode, registration, network, band, signal, cells and operators received, temperatures, model and firmware.
+A command-line tool for Windows Phone 8.1 (ARM32) that prints the state of the modem and of the mobile network: operating mode, registration, network, band, signal, cells and operators received, temperatures, model, firmware and IMEI.
 
 It asks the modem directly, with QMI messages, through the Qualcomm driver of the phone (`qcqmux8930.sys`). It only sends requests that read a value: it never starts a registration, and never changes a setting. A network scan only starts with the option `-s`. It works without a SIM card.
 
@@ -15,11 +15,11 @@ wp81Modem [options]
 | Option | Description |
 |---|---|
 | `-m` | Only show the operating mode of the modem, not the network. Can be used with `-d`, `-t` and `-s` |
-| `-d` | Also show the model, the firmware and the bands of the modem |
+| `-d` | Also show the model, the firmware, the IMEI and the bands of the modem |
 | `-t` | Also show the temperatures measured by the modem |
 | `-c` | Also show the cells received |
 | `-s` | Also search the operators received (network scan). It took 39 s on a Lumia 520 |
-| `-p` | Private: hide the cell id, the LAC and the codes of the cells |
+| `-p` | Private: hide the IMEI, the cell id, the LAC and the codes of the cells |
 | `-n <count>` | Number of readings, 0 = no limit. Default 1 |
 | `-i <s>` | Pause between two readings, in seconds: 0 to 86400, default 5 |
 | `-v` | Show the messages exchanged with the modem, on the error output. Not with `-p` |
@@ -33,7 +33,7 @@ Ctrl+C or Enter stops the tool. Windows Phone has no console, so a program start
 | 2 | Error of the modem or of its driver |
 | 3 | No network found (for the last reading when `-n` isn't 1), or tool stopped during a request |
 
-> The cell id, the LAC and the codes of the cells can reveal where the phone is. Use `-p` before publishing a result.
+> The cell id, the LAC and the codes of the cells can reveal where the phone is, and the IMEI identifies the phone. Use `-p` before publishing a result.
 
 ### Example
 
@@ -66,11 +66,12 @@ UMTS cells   :  channel  code  power (dBm)  Ec/Io (dB)
 - **Frequency**: the one received by the phone, calculated from the channel for the WCDMA bands 2100, 1900, 900 and 850.
 
 ```
-> wp81Modem.exe -m -d -t -s
+> wp81Modem.exe -p -m -d -t -s
 Manufacturer : Nokia
 Model        : N520
 Firmware     : M8930B-AAAANAZM-2.0.242037  1  [Apr 15 2014 05:00:00]
 Hardware     : FF00
+IMEI         : hidden
 Maximum rate : 21.1 Mbit/s down, 5.7 Mbit/s up
 Bands        : GSM 850, GSM 900, GSM 1800, GSM 1900, WCDMA 2100, WCDMA 900
 Time         : 2026-12-29T21:48:57Z
@@ -125,7 +126,7 @@ ssh <phone-ip> "C:\Data\Users\Public\wp81Modem.exe"
 | Service | Message | Name |
 |---|---|---|
 | DMS | 0x002D | GET_OPERATING_MODE |
-| DMS | 0x0020, 0x0021, 0x0022, 0x0023, 0x002C, 0x0045 | Capabilities, manufacturer, model, firmware, hardware, bands (`-d`) |
+| DMS | 0x0020, 0x0021, 0x0022, 0x0023, 0x002C, 0x0025, 0x0045 | Capabilities, manufacturer, model, firmware, hardware, serial numbers (IMEI), bands (`-d`) |
 | NAS | 0x0024 | GET_SERVING_SYSTEM |
 | NAS | 0x004D | GET_SYS_INFO |
 | NAS | 0x0031 | GET_RF_BAND_INFO |
